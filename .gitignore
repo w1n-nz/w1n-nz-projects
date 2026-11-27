@@ -5,8 +5,8 @@ node_modules
 .vercel
 .netlify
 .wrangler
-/app/.svelte-kit
-/app/build
+/.svelte-kit
+/build
 
 # OS
 .DS_Store

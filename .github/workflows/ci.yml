@@ -9,15 +9,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version-file: app/.nvmrc
+          node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm run build
