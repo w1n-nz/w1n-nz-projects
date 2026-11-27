@@ -1,0 +1,15 @@
+// Other sites compile this folder too. Keep it independent of the app's tsconfig,
+// which relies on files SvelteKit generates.
+{
+	"compilerOptions": {
+		"target": "ESNext",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"strict": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"verbatimModuleSyntax": true,
+		"isolatedModules": true
+	},
+	"include": ["./**/*.ts", "./**/*.svelte"]
+}

@@ -1,17 +1,29 @@
 {
-	"name": "app",
+	"name": "@w1n-nz/projects",
 	"private": true,
-	"version": "0.0.1",
+	"version": "0.1.0",
 	"type": "module",
+	"files": [
+		"src/lib/showcase"
+	],
+	"exports": {
+		"./data": "./src/lib/showcase/data.ts",
+		"./components": {
+			"types": "./src/lib/showcase/components.ts",
+			"svelte": "./src/lib/showcase/components.ts",
+			"default": "./src/lib/showcase/components.ts"
+		},
+		"./showcase.css": "./src/lib/showcase/showcase.css"
+	},
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build",
+		"build:site": "svelte-kit sync && vite build",
 		"preview": "vite preview",
-		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
-		"format": "prettier --write ."
+		"format": "prettier --write .",
+		"link:local": "npm link ../ui"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

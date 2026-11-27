@@ -23,5 +23,9 @@ export default defineConfig({
 			preprocess: [mdsvex({ extensions: ['.svx', '.md'] })],
 			extensions: ['.svelte', '.svx', '.md']
 		})
-	]
+	],
+	// @w1n-nz packages ship source, and `npm run link:local` symlinks them from sibling folders.
+	resolve: { dedupe: ['svelte', '@sveltejs/kit', '@w1n-nz/ui'] },
+	ssr: { noExternal: [/^@w1n-nz\//] },
+	server: { fs: { allow: ['../ui'] } }
 });
