@@ -7,3 +7,6 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# Files embedded in writeups, kept exactly as they are
+/src/content/*/static/

@@ -4,7 +4,9 @@
 	"version": "0.1.0",
 	"type": "module",
 	"files": [
-		"src/lib/showcase"
+		"src/lib/showcase",
+		"src/content/*/index.md",
+		"src/content/*/cover.*"
 	],
 	"exports": {
 		"./data": "./src/lib/showcase/data.ts",
@@ -43,6 +45,7 @@
 		"prettier": "^3.8.3",
 		"prettier-plugin-svelte": "^4.1.0",
 		"prettier-plugin-tailwindcss": "^0.8.0",
+		"prismjs": "^1.30.0",
 		"svelte": "^5.57.1",
 		"svelte-check": "^4.6.0",
 		"tailwindcss": "^4.3.0",
@@ -53,5 +56,8 @@
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"yaml": "^2.9.1"
 	}
 }
