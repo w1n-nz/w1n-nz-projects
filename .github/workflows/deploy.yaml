@@ -1,43 +1,73 @@
+# Deploys this site to the w1n.nz server: a push to main goes live at https://projects.w1n.nz, a push to dev at https://projects.dev.w1n.nz.
+# This repo is public, and a public repo can't call the reusable workflows in the private w1n-nz/w1n-nz-maintenance repo,
+# so the steps are written out here. They mirror .github/workflows/deploy-static.yml in that repo.
 name: deploy
+
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy
+  group: deploy-${{ github.ref_name }}
   cancel-in-progress: true
 
+env:
+  BUILD_COMMAND: 'cd app && npm ci && npm run build'
+  OUTPUT_DIR: 'app/build'
+  SKIP_IF_MISSING: ''
+  DEPLOY_HOST: w1n.nz
+
 jobs:
-  build-and-deploy:
+  deploy:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: app/.nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: npm ci
-      - run: npm run build
-
-      - name: Set up SSH
-        env:
-          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      - name: Pick environment from branch
+        id: target
         run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          case "$GITHUB_REF_NAME" in
+            main) echo "env=main" >> "$GITHUB_OUTPUT" ;;
+            dev)  echo "env=dev"  >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::only main and dev deploy (this run is on '$GITHUB_REF_NAME')"; exit 1 ;;
+          esac
 
-      - name: Upload
+      - uses: actions/checkout@v6
+
+      - name: Is there anything to deploy yet?
+        id: gate
+        run: |
+          if [ -n "$SKIP_IF_MISSING" ] && [ ! -e "$SKIP_IF_MISSING" ]; then
+            echo "::notice::$SKIP_IF_MISSING doesn't exist yet, so there is nothing to build. Skipping the deploy."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v6
+        if: steps.gate.outputs.go == 'true' && env.BUILD_COMMAND != ''
+        with:
+          node-version-file: 'app/.nvmrc'
+
+      - name: Build
+        if: steps.gate.outputs.go == 'true' && env.BUILD_COMMAND != ''
+        run: bash -ec "$BUILD_COMMAND"
+
+      - name: Upload to the server
+        if: steps.gate.outputs.go == 'true'
         env:
-          DEST: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/var/www/w1n-nz/
-        run: rsync -az --delete -e "ssh -i ~/.ssh/id_deploy" build/ "$DEST"
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TARGET_ENV: ${{ steps.target.outputs.env }}
+        run: |
+          set -euo pipefail
+          [ -d "$OUTPUT_DIR" ] || { echo "::error::output-dir '$OUTPUT_DIR' doesn't exist after the build"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar -C "$OUTPUT_DIR" -czf - . \
+            | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+                "deploy@$DEPLOY_HOST" "$TARGET_ENV"
